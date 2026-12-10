@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Xml.Linq;
 
-namespace GithubConnection.Services;
+namespace GithubConnection.Services.Runners;
 
 public static class DotNetRunner
 {

@@ -29,26 +29,44 @@ dotnet run
 
 ## What it does
 
-1. Authenticates with GitHub using the token in `GitHubAuth.cs`
-2. Lists your repositories (newest updates first)
-3. Asks you to pick one by number
-4. Clones it into `./clones/<repo-name>` (or reuses an existing clone)
-5. Finds runnable `.csproj` files and runs `dotnet run`
+1. Chooses Octokit or raw HttpClient via the factory
+2. Authenticates with the token in `GitHubAuth.cs`
+3. Lists your repositories (newest updates first)
+4. Asks you to pick one by number
+5. Clones it into `./clones/<repo-name>` (or reuses an existing clone)
+6. Finds runnable `.csproj` files and runs `dotnet run`
    - If several projects exist, you pick which one to run
+
+## GitHub clients
+
+At startup you choose how to talk to the GitHub API:
+
+1. **Octokit** — official .NET GitHub library
+2. **HttpClient** — plain HTTPS calls to `https://api.github.com`
+
+Both are created through `GitHubApiFactory` and implement `IGitHubApi`.
 
 ## Project layout
 
 ```
-Program.cs                     # Main flow
+Program.cs
+Models/
+  GitHubRepository.cs
 Services/
-  GitHubAuth.cs                # Token + Octokit client
-  GitHubRepoService.cs         # List repositories
+  GitHubAuth.cs                # Hardcoded token
+  GitHubRepoService.cs         # List repositories via IGitHubApi
   GitCloneService.cs           # git clone
   DotNetRunner.cs              # Find and run .NET projects
+  GitHub/
+    IGitHubApi.cs
+    GitHubClientKind.cs
+    GitHubApiFactory.cs
+    OctokitGitHubApi.cs
+    HttpGitHubApi.cs
 ```
 
 ## Notes
 
 - Clones are stored under `clones/` (gitignored)
-- Only Octokit is used for the GitHub API; console I/O is plain `System.Console`
+- Console I/O is plain `System.Console`
 - Do not commit real tokens if you share this repository publicly

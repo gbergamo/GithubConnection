@@ -1,11 +1,11 @@
 using System.Diagnostics;
-using Octokit;
+using GithubConnection.Models;
 
-namespace GithubConnection.Services;
+namespace GithubConnection.Services.GitHub;
 
 public sealed class GitCloneService(string token)
 {
-    public async Task<string> CloneAsync(Repository repository, string clonesRoot)
+    public async Task<string> CloneAsync(GitHubRepository repository, string clonesRoot)
     {
         Directory.CreateDirectory(clonesRoot);
 
