@@ -65,7 +65,53 @@ public sealed class GitHubAppApi : IGitHubApi, IDisposable
             .ToList();
     }
 
+    public async Task<IReadOnlyList<GitHubBranch>> ListBranchesAsync(GitHubRepository repository)
+    {
+        if (string.IsNullOrWhiteSpace(repository.AccessToken))
+            throw new InvalidOperationException(
+                $"Repository '{repository.FullName}' has no installation access token for listing branches.");
+
+        var (owner, name) = SplitFullName(repository.FullName);
+        using var requestHttp = CreateInstallationClient(repository.AccessToken);
+
+        var branches = new List<GitHubBranch>();
+        var page = 1;
+
+        while (true)
+        {
+            var batch = await requestHttp.GetFromJsonAsync<List<GitHubBranchDto>>(
+                $"repos/{owner}/{name}/branches?per_page=100&page={page}");
+
+            if (batch is null || batch.Count == 0)
+                break;
+
+            branches.AddRange(batch.Select(b => new GitHubBranch
+            {
+                Name = b.Name,
+                IsProtected = b.Protected
+            }));
+
+            if (batch.Count < 100)
+                break;
+
+            page++;
+        }
+
+        return branches
+            .OrderBy(b => b.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
     public void Dispose() => _http.Dispose();
+
+    private static (string Owner, string Name) SplitFullName(string fullName)
+    {
+        var parts = fullName.Split('/', 2, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (parts.Length != 2)
+            throw new InvalidOperationException($"Invalid repository full name '{fullName}'.");
+
+        return (parts[0], parts[1]);
+    }
 
     private async Task<IReadOnlyList<InstallationDto>> ListInstallationsAsync()
     {
@@ -212,5 +258,14 @@ public sealed class GitHubAppApi : IGitHubApi, IDisposable
 
         [JsonPropertyName("updated_at")]
         public DateTimeOffset UpdatedAt { get; set; }
+    }
+
+    private sealed class GitHubBranchDto
+    {
+        [JsonPropertyName("name")]
+        public string Name { get; set; } = string.Empty;
+
+        [JsonPropertyName("protected")]
+        public bool Protected { get; set; }
     }
 }

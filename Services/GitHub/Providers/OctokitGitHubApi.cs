@@ -44,4 +44,28 @@ public sealed class OctokitGitHubApi : IGitHubApi
             })
             .ToList();
     }
+
+    public async Task<IReadOnlyList<GitHubBranch>> ListBranchesAsync(GitHubRepository repository)
+    {
+        var (owner, name) = SplitFullName(repository.FullName);
+        var branches = await _client.Repository.Branch.GetAll(owner, name);
+
+        return branches
+            .OrderBy(b => b.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(b => new GitHubBranch
+            {
+                Name = b.Name,
+                IsProtected = b.Protected
+            })
+            .ToList();
+    }
+
+    private static (string Owner, string Name) SplitFullName(string fullName)
+    {
+        var parts = fullName.Split('/', 2, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (parts.Length != 2)
+            throw new InvalidOperationException($"Invalid repository full name '{fullName}'.");
+
+        return (parts[0], parts[1]);
+    }
 }

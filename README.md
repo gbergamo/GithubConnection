@@ -56,7 +56,7 @@ Choose a client:
 2. **HttpClient** — PAT via raw HTTPS
 3. **GitHub App** — App ID / Client ID + JWT, repos from all installations
 
-Then pick a repository by number. The app clones under `./clones/<repo-name>` and runs the .NET project.
+Then pick a repository by number, choose a branch, clone under `./clones/<repo-name>`, and run the .NET project.
 
 ## Project layout
 

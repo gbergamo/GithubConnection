@@ -5,7 +5,7 @@ namespace GithubConnection.Services.GitHub;
 
 public sealed class GitCloneService(string token)
 {
-    public async Task<string> CloneAsync(GitHubRepository repository, string clonesRoot)
+    public async Task<string> CloneAsync(GitHubRepository repository, string clonesRoot, string? branch = null)
     {
         Directory.CreateDirectory(clonesRoot);
 
@@ -23,18 +23,27 @@ public sealed class GitCloneService(string token)
             Directory.Delete(targetPath, recursive: true);
         }
 
-        Console.WriteLine($"Cloning {repository.FullName}...");
+        var branchLabel = string.IsNullOrWhiteSpace(branch) ? "default branch" : branch;
+        Console.WriteLine($"Cloning {repository.FullName} ({branchLabel})...");
 
         var cloneUrl = BuildAuthenticatedCloneUrl(repository.CloneUrl, token);
         var psi = new ProcessStartInfo
         {
             FileName = "git",
-            ArgumentList = { "clone", cloneUrl, targetPath },
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             UseShellExecute = false,
             CreateNoWindow = true
         };
+        psi.ArgumentList.Add("clone");
+        if (!string.IsNullOrWhiteSpace(branch))
+        {
+            psi.ArgumentList.Add("--branch");
+            psi.ArgumentList.Add(branch);
+            psi.ArgumentList.Add("--single-branch");
+        }
+        psi.ArgumentList.Add(cloneUrl);
+        psi.ArgumentList.Add(targetPath);
 
         using var process = Process.Start(psi)
             ?? throw new InvalidOperationException("Failed to start git. Is git installed and on PATH?");

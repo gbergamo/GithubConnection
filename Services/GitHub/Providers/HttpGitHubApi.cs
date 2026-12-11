@@ -62,5 +62,45 @@ public sealed partial class HttpGitHubApi : IGitHubApi, IDisposable
         return repos.OrderByDescending(r => r.UpdatedAt).ToList();
     }
 
+    public async Task<IReadOnlyList<GitHubBranch>> ListBranchesAsync(GitHubRepository repository)
+    {
+        var (owner, name) = SplitFullName(repository.FullName);
+        var branches = new List<GitHubBranch>();
+        var page = 1;
+
+        while (true)
+        {
+            var batch = await _http.GetFromJsonAsync<List<GitHubBranchDto>>(
+                $"repos/{owner}/{name}/branches?per_page={BATCH_SIZE}&page={page}");
+
+            if (batch is null || batch.Count == 0)
+                break;
+
+            branches.AddRange(batch.Select(b => new GitHubBranch
+            {
+                Name = b.Name,
+                IsProtected = b.Protected
+            }));
+
+            if (batch.Count < BATCH_SIZE)
+                break;
+
+            page++;
+        }
+
+        return branches
+            .OrderBy(b => b.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
     public void Dispose() => _http.Dispose();
+
+    private static (string Owner, string Name) SplitFullName(string fullName)
+    {
+        var parts = fullName.Split('/', 2, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (parts.Length != 2)
+            throw new InvalidOperationException($"Invalid repository full name '{fullName}'.");
+
+        return (parts[0], parts[1]);
+    }
 }
