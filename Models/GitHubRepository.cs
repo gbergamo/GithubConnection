@@ -8,4 +8,9 @@ public sealed class GitHubRepository
     public required bool Private { get; init; }
     public string? Language { get; init; }
     public DateTimeOffset UpdatedAt { get; init; }
+
+    /// <summary>
+    /// Installation access token when listed via a GitHub App. Used for git clone.
+    /// </summary>
+    public string? AccessToken { get; init; }
 }

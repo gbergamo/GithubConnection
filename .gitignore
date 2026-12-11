@@ -43,6 +43,11 @@ ScaffoldingReadMe.txt
 # Local clones created by this app
 clones/
 
+# GitHub App private keys / credentials
+*.pem
+Credentials/**
+!Credentials/.gitkeep
+
 # Others
 ~$*
 *~

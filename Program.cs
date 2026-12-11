@@ -1,5 +1,4 @@
 ﻿using GithubConnection.Models;
-using GithubConnection.Services;
 using GithubConnection.Services.GitHub;
 using GithubConnection.Services.GitHub.Factory;
 using GithubConnection.Services.Runners;
@@ -12,7 +11,7 @@ Console.WriteLine();
 try
 {
     var kind = PromptClientKind();
-    var api = GitHubApiFactory.Create(kind, GitHubAuth.Token);
+    var api = GitHubApiFactory.Create(kind);
 
     Console.WriteLine($"Using {kind} client.");
     var login = await api.GetCurrentUserLoginAsync();
@@ -25,7 +24,7 @@ try
 
     if (repos.Count == 0)
     {
-        Console.WriteLine("No repositories found for this account.");
+        Console.WriteLine("No repositories found.");
         return;
     }
 
@@ -39,7 +38,8 @@ try
     var selected = repos[ReadChoice(repos.Count, "repository") - 1];
     Console.WriteLine($"Selected {selected.FullName}");
 
-    var cloneService = new GitCloneService(GitHubAuth.Token);
+    var cloneToken = selected.AccessToken ?? GitHubAuth.Token;
+    var cloneService = new GitCloneService(cloneToken);
     var localPath = await cloneService.CloneAsync(selected, clonesRoot);
 
     await DotNetRunner.RunAsync(localPath);
@@ -53,12 +53,14 @@ catch (Exception ex)
 static GitHubClientKind PromptClientKind()
 {
     Console.WriteLine("Choose GitHub client:");
-    Console.WriteLine("  1. Octokit");
-    Console.WriteLine("  2. HttpClient (raw HTTPS)");
-    return ReadChoice(2, "client") switch
+    Console.WriteLine("  1. Octokit (PAT)");
+    Console.WriteLine("  2. HttpClient (PAT)");
+    Console.WriteLine("  3. GitHub App (App ID / Client ID + JWT)");
+    return ReadChoice(3, "client") switch
     {
         1 => GitHubClientKind.Octokit,
         2 => GitHubClientKind.Http,
+        3 => GitHubClientKind.GitHubApp,
         _ => GitHubClientKind.Octokit
     };
 }
