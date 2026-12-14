@@ -5,21 +5,19 @@ using GithubConnection.Services.Runners;
 
 var clonesRoot = Path.Combine(Environment.CurrentDirectory, "clones");
 
-Console.WriteLine("GithubConnection — clone & run a .NET repo from your account");
+Console.WriteLine("GithubConnection — GitHub App (PEM) clone & run");
 Console.WriteLine();
 
 try
 {
-    var kind = PromptClientKind();
-    var api = GitHubApiFactory.Create(kind);
+    var api = GitHubApiFactory.Create();
 
-    Console.WriteLine($"Using {kind} client.");
     var login = await api.GetCurrentUserLoginAsync();
     Console.WriteLine($"Authenticated as {login}");
 
     var repoService = new GitHubRepoService(api);
 
-    Console.WriteLine("Fetching repositories...");
+    Console.WriteLine("Fetching repositories from app installations...");
     var repos = await repoService.ListRepositoriesAsync();
 
     if (repos.Count == 0)
@@ -57,8 +55,10 @@ try
     var selectedBranch = branches[ReadChoice(branches.Count, "branch") - 1];
     Console.WriteLine($"Selected branch {selectedBranch.Name}");
 
-    var cloneToken = selected.AccessToken ?? GitHubAuth.Token;
-    var cloneService = new GitCloneService(cloneToken);
+    if (string.IsNullOrWhiteSpace(selected.AccessToken))
+        throw new InvalidOperationException("Selected repository has no installation access token.");
+
+    var cloneService = new GitCloneService(selected.AccessToken);
     var localPath = await cloneService.CloneAsync(selected, clonesRoot, selectedBranch.Name);
 
     await DotNetRunner.RunAsync(localPath);
@@ -67,21 +67,6 @@ catch (Exception ex)
 {
     Console.WriteLine($"Error: {ex.Message}");
     Environment.ExitCode = 1;
-}
-
-static GitHubClientKind PromptClientKind()
-{
-    Console.WriteLine("Choose GitHub client:");
-    Console.WriteLine("  1. Octokit (PAT)");
-    Console.WriteLine("  2. HttpClient (PAT)");
-    Console.WriteLine("  3. GitHub App (App ID / Client ID + JWT)");
-    return ReadChoice(3, "client") switch
-    {
-        1 => GitHubClientKind.Octokit,
-        2 => GitHubClientKind.Http,
-        3 => GitHubClientKind.GitHubApp,
-        _ => GitHubClientKind.Octokit
-    };
 }
 
 static int ReadChoice(int max, string label)

@@ -8,10 +8,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Octokit" Version="14.0.0" />
-  </ItemGroup>
-
-  <ItemGroup>
     <None Update="Credentials\**\*" CopyToOutputDirectory="PreserveNewest" Condition="Exists('Credentials')" />
   </ItemGroup>
 

@@ -2,11 +2,6 @@ namespace GithubConnection.Services.GitHub;
 
 public static class GitHubAuth
 {
-    /// <summary>Personal access token used by Octokit / HttpClient modes.</summary>
-    public const string Token = "*****";
-
-    // --- GitHub App credentials (option 3) ---
-
     /// <summary>Numeric App ID from the GitHub App settings page.</summary>
     public const string AppId = "6171008";
 
@@ -82,6 +77,6 @@ public static class GitHubAuth
         if (!string.IsNullOrWhiteSpace(AppId) && !AppId.StartsWith("YOUR_", StringComparison.Ordinal))
             return AppId.Trim();
 
-        throw new InvalidOperationException("Set GitHubAuth.AppId and/or GitHubAuth.ClientId for GitHub App mode.");
+        throw new InvalidOperationException("Set GitHubAuth.AppId and/or GitHubAuth.ClientId.");
     }
 }
