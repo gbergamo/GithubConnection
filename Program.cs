@@ -5,12 +5,12 @@ using GithubConnection.Services.Runners;
 
 var clonesRoot = Path.Combine(Environment.CurrentDirectory, "clones");
 
-Console.WriteLine("GithubConnection — GitHub App (PEM) clone & run");
+Console.WriteLine("GithubConnection — GitHub App via Azure Key Vault");
 Console.WriteLine();
 
 try
 {
-    var api = GitHubApiFactory.Create();
+    var api = await GitHubApiFactory.CreateAsync();
 
     var login = await api.GetCurrentUserLoginAsync();
     Console.WriteLine($"Authenticated as {login}");
